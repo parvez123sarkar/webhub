@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Age & Working Days Calculator</title>
+<style>
+  :root{
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --text:#222;
+    --muted:#6b7280;
+    --primary:#2f9ed8;
+    --accent:#25d366;
+  }
+  body.dark{
+    --bg:#050607;
+    --card:#0f1315;
+    --text:#e6eef6;
+    --muted:#9aa7b2;
+    --primary:#2a86b0;
+    --accent:#25d366;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    margin:0;
+    padding:18px;
+    background:var(--bg);
+    color:var(--text);
+    max-width:560px;
+    margin-left:auto;
+    margin-right:auto;
+    transition:background .2s,color .2s;
+  }
+  .top-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .date-block{ display:flex; flex-direction:column; }
+  .date-line{ font-weight:700; font-size:15px; color:var(--muted); }
+  .weekday{ font-weight:800; color:var(--primary); font-size:16px; margin-top:4px; }
+  .controls{ display:flex; gap:10px; align-items:center; }
+  .share-btn{ border:0; background:none; color:var(--primary); font-weight:700; cursor:pointer; }
+  .card{ background:var(--card); padding:18px; border-radius:12px; box-shadow:0 8px 26px rgba(2,6,23,0.06); margin-bottom:18px; }
+  h1{ margin:0 0 12px 0; text-align:center; font-size:20px; }
+  label{ display:block; margin-bottom:6px; color:var(--muted); font-weight:700; font-size:13px; }
+  input[type="date"], input[type="text"]{ width:100%; padding:12px; border-radius:8px; border:1px solid rgba(0,0,0,0.06); font-size:15px; background:transparent; color:var(--text); }
+  .buttons{ display:flex; gap:10px; margin-top:12px; }
+  .btn{ flex:1; padding:12px; border-radius:10px; border:0; cursor:pointer; font-weight:800; }
+  .btn-ghost{ background:#eef2f6; color:var(--text); }
+  body.dark .btn-ghost{ background:#172029; color:var(--text); }
+  .btn-primary{ background:var(--primary); color:white; }
+  .result{ display:none; margin-top:18px; }
+  .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+  .box{ background:var(--primary); color:white; padding:12px; border-radius:8px; text-align:center; }
+  body.dark .box{ background:var(--primary); }
+  .section{ margin-top:12px; background:rgba(0,0,0,0.03); padding:12px; border-radius:10px; }
+  body.dark .section{ background: rgba(255,255,255,0.03); }
+  .row{ display:flex; justify-content:space-between; padding:6px 0; color:var(--muted); font-weight:700; }
+  .wd-result{ margin-top:14px; text-align:center; font-weight:800; font-size:18px; color:var(--primary); display:none; }
+
+  /* New Working Days Grid */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .days-grid label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.05);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  body.dark .days-grid label {
+    background: rgba(255,255,255,0.05);
+  }
+  .days-grid input[type="checkbox"] {
+    accent-color: var(--primary);
+    width: 18px;
+    height: 18px;
+  }
+  @media (max-width:480px){
+    body{ padding:14px; }
+    .weekday{ font-size:14px; }
+  }
+</style>
+</head>
+<body>
+  <div class="top-row">
+    <div class="date-block">
+      <div class="date-line" id="todayDate">Loading date...</div>
+      <div class="weekday" id="weekday">—</div>
+    </div>
+    <div class="controls">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input id="modeToggle" type="checkbox" style="width:18px;height:18px;">
+        <span style="font-weight:800">Dark</span>
+      </label>
+      <button class="share-btn" onclick="openShareModal()">Share</button>
+    </div>
+  </div>
+
+  <!-- Age Calculator -->
+  <div class="card">
+    <h1>Age Calculator</h1>
+    <label for="birthdate">Date of Birth</label>
+    <input id="birthdate" type="date" />
+    <div class="buttons">
+      <button class="btn btn-ghost" onclick="clearFields()">Clear</button>
+      <button class="btn btn-primary" onclick="calculateAge()">Calculate</button>
+    </div>
+    <div id="result" class="result">
+      <h2 style="margin:12px 0 6px 0;">Your Age</h2>
+      <div class="grid">
+        <div class="box"><div style="font-size:20px" id="years">0</div><div style="font-size:12px">Years</div></div>
+        <div class="box"><div style="font-size:20px" id="months">0</div><div style="font-size:12px">Months</div></div>
+        <div class="box"><div style="font-size:20px" id="days">0</div><div style="font-size:12px">Days</div></div>
+      </div>
+      <div class="section">
+        <h3 style="margin:0 0 8px 0;" id="nbTitle">Next Birthday</h3>
+        <div class="grid" style="margin-top:8px">
+          <div class="box"><div id="nextMonths">0</div><div style="font-size:12px">Months</div></div>
+          <div class="box"><div id="nextDays">0</div><div style="font-size:12px">Days</div></div>
+          <div></div>
+        </div>
+      </div>
+      <div class="section extras">
+        <h3 style="margin:0 0 8px 0;">Extras</h3>
+        <div class="row"><div>Total Years:</div><div id="totalYears">0</div></div>
+        <div class="row"><div>Total Months:</div><div id="totalMonths">0</div></div>
+        <div class="row"><div>Total Weeks:</div><div id="totalWeeks">0</div></div>
+        <div class="row"><div>Total Days:</div><div id="totalDays">0</div></div>
+        <div class="row"><div>Total Hours:</div><div id="totalHours">0</div></div>
+        <div class="row"><div>Total Minutes:</div><div id="totalMinutes">0</div></div>
+      </div>
+    </div>
+  </div>
+ 
+<div style="margin: 20px auto; max-width: 600px; text-align: center;">
+    <ins class="adsbygoogle"
+        style="display:block;"
+        data-ad-client="ca-pub-3911379532487296"
+        data-ad-slot="3287350106"
+        data-ad-format="auto"
+        data-full-width-responsive="true"></ins>
+    <script>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+</div>
+
+  <!-- Working Days Calculator -->
+  <div class="card">
+    <h1>Working Days Calculator</h1>
+    <label for="startDate">Start Date</label>
+    <input id="startDate" type="date">
+    <label for="endDate" style="margin-top:10px;display:block;">End Date</label>
+    <input id="endDate" type="date">
+    <label style="display:flex;align-items:center;gap:6px;margin-top:10px;">
+      <input id="includeEndDate" type="checkbox">
+      Include end date
+    </label>
+    <div style="margin-top:12px;">
+      <div style="font-weight:700;color:var(--muted);margin-bottom:6px;">Select Working Days:</div>
+      <div class="days-grid">
+        <label><input type="checkbox" value="1" checked> Mon</label>
+        <label><input type="checkbox" value="2" checked> Tue</label>
+        <label><input type="checkbox" value="3" checked> Wed</label>
+        <label><input type="checkbox" value="4" checked> Thu</label>
+        <label><input type="checkbox" value="5" checked> Fri</label>
+        <label><input type="checkbox" value="6"> Sat</label>
+        <label><input type="checkbox" value="0"> Sun</label>
+      </div>
+    </div>
+    <label style="margin-top:10px;display:block;">Public Holidays:</label>
+    <input id="holidays" type="text" placeholder="Enter Holidays (YYYY-MM-DD, comma separated)">
+    <div class="buttons">
+      <button class="btn btn-ghost" onclick="clearWDFields()">Clear</button>
+      <button class="btn btn-primary" onclick="calculateWorkingDays()">Calculate</button>
+    </div>
+    <div id="wdResult" class="wd-result"></div>
+  </div>
+
+  <script>
+    // Date display
+    function updateTodayDisplay(){
+      const today = new Date();
+      const options = { year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('todayDate').textContent = today.toLocaleDateString('en-US', options);
+      const weekdayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      document.getElementById('weekday').textContent = weekdayNames[today.getDay()];
+    }
+    updateTodayDisplay();
+
+    // Dark mode
+    const modeToggle = document.getElementById('modeToggle');
+    if (localStorage.getItem('darkMode') === 'true') {
+      document.body.classList.add('dark');
+      modeToggle.checked = true;
+    }
+    modeToggle.addEventListener('change', () => {
+      const isDark = modeToggle.checked;
+      document.body.classList.toggle('dark', isDark);
+      localStorage.setItem('darkMode', isDark);
+    });
+
+    // Share
+    function openShareModal() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'Age & Working Days Calculator',
+          url: window.location.href
+        });
+      } else {
+        alert('Sharing not supported in your browser');
+      }
+    }
+
+    // Age Calculator
+    function clearFields(){
+      document.getElementById('birthdate').value = '';
+      document.getElementById('result').style.display = 'none';
+    }
+    function calculateAge(){
+      const birthStr = document.getElementById('birthdate').value;
+      if (!birthStr) { alert('Please enter your date of birth'); return; }
+      const today = new Date();
+      const [y, m, d] = birthStr.split('-').map(Number);
+      const birth = new Date(Date.UTC(y, m - 1, d));
+      if (birth > today) { alert('Birth date cannot be in the future'); return; }
+      let years = today.getFullYear() - birth.getFullYear();
+      let months = today.getMonth() - birth.getMonth();
+      let days = today.getDate() - birth.getDate();
+      if (days < 0) {
+        months--;
+        const daysInPrevMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+        days += daysInPrevMonth;
+      }
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+      document.getElementById('years').textContent = years;
+      document.getElementById('months').textContent = months;
+      document.getElementById('days').textContent = days;
+      let next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+      if (next < today) next.setFullYear(today.getFullYear() + 1);
+      let nbMonths = next.getMonth() - today.getMonth();
+      let nbDays = next.getDate() - today.getDate();
+      if (nbDays < 0) {
+        nbMonths--;
+        const prev = new Date(next.getFullYear(), next.getMonth(), 0).getDate();
+        nbDays += prev;
+      }
+      if (nbMonths < 0) nbMonths += 12;
+      document.getElementById('nextMonths').textContent = nbMonths;
+      document.getElementById('nextDays').textContent = nbDays;
+      document.getElementById('nbTitle').textContent = (nbMonths === 0 && nbDays === 0) ? 'Happy Birthday! 🎉' : 'Next Birthday';
+      const diffMs = today - birth;
+      document.getElementById('totalMinutes').textContent = Math.floor(diffMs / (1000 * 60)).toLocaleString();
+      document.getElementById('totalHours').textContent = Math.floor(diffMs / (1000 * 60 * 60)).toLocaleString();
+      const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      document.getElementById('totalDays').textContent = totalDays.toLocaleString();
+      document.getElementById('totalWeeks').textContent = Math.floor(totalDays / 7);
+      document.getElementById('totalMonths').textContent = Math.floor(totalDays / 30);
+      document.getElementById('totalYears').textContent = Math.floor(totalDays / 365);
+      document.getElementById('result').style.display = 'block';
+    }
+
+    // Working Days Calculator
+    function clearWDFields(){
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      document.getElementById('includeEndDate').checked = false;
+      document.querySelectorAll('.days-grid input').forEach(cb => cb.checked = false);
+      document.getElementById('holidays').value = '';
+      document.getElementById('wdResult').style.display = 'none';
+    }
+    function calculateWorkingDays() {
+      const startStr = document.getElementById('startDate').value;
+      const endStr = document.getElementById('endDate').value;
+      const includeEnd = document.getElementById('includeEndDate').checked;
+      if (!startStr || !endStr) { alert('Please select both dates'); return; }
+      let start = new Date(startStr);
+      let end = new Date(endStr);
+      if (start > end) { alert('Start date cannot be after end date'); return; }
+      const selectedDays = Array.from(document.querySelectorAll('.days-grid input:checked'))
+        .map(cb => parseInt(cb.value));
+      const holidayList = document.getElementById('holidays').value
+        .split(',')
+        .map(d => d.trim())
+        .filter(d => d)
+        .map(d => new Date(d).toDateString());
+      let count = 0;
+      while (start <= end) {
+        const day = start.getDay();
+        if (selectedDays.includes(day) && !holidayList.includes(start.toDateString())) {
+          count++;
+        }
+        start.setDate(start.getDate() + 1);
+      }
+      if (!includeEnd) count--;
+      document.getElementById('wdResult').textContent = `Total Working Days: ${count}`;
+      document.getElementById('wdResult').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
